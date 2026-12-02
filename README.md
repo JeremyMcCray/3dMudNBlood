@@ -22,11 +22,13 @@ Open `index.html` in Chrome, Edge or Firefox. It is one self-contained file (Thr
 | Input | Action |
 |---|---|
 | Click / drag box / Shift | Select soldiers |
-| Click or right-click ground | Move the selection |
+| Right-click ground | Move the selection |
+| Click ground | Clear the selection |
 | Left menu, then click the field | Deploy, build or mark a target (Shift keeps placing) |
 | W A S D, wheel, Q E or right-drag | Pan, zoom, rotate |
 | Space, F, Tab, Esc | Pause, speed, next man, cancel |
 | 1–5, M, H | Menu tabs, mute, help |
+| R | Taunt (call the next wave in now) |
 
 ## Changing it
 

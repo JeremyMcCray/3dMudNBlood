@@ -131,10 +131,12 @@ export const ORDERS = {
   focus:    { name: 'Concentrate Fire', cost: 0, officer: true, target: 'enemy', cd: 45, desc: 'Every man in range fires on one enemy with improved aim.' },
   hold:     { name: 'Hold Fire', cost: 0, officer: true, cd: 15, desc: 'Cease fire for 10 seconds. Let them walk into the open.' },
   heroism:  { name: 'Heroism', cost: 4, officer: true, target: 'ally', desc: 'A Corporal or better is raised to 200 health and full morale.' },
-  taunt:    { name: 'Taunt', cost: 0, cd: 20, desc: 'Call the next wave in right now for +1 TP.' },
+  taunt:    { name: 'Taunt', cost: 0, cd: 20, key: 'r', desc: 'Call the next wave in right now for +1 TP.' },
   retreat:  { name: 'Surrender', cost: 0, desc: 'End the battle and tally the score.' },
 };
 export const ORDER_MENU = ['focus', 'hold', 'heroism', 'taunt', 'retreat'];
+// Hotkeys: an order with a `key` fires from the keyboard whichever menu tab is open.
+export const ORDER_KEYS = Object.fromEntries(ORDER_MENU.filter((k) => ORDERS[k].key).map((k) => [ORDERS[k].key, k]));
 
 // German forces. cost = wave budget; min = first wave they can appear.
 export const ENEMIES = {

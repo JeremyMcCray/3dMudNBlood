@@ -3,7 +3,7 @@ import { Sim } from './sim.js';
 import { View } from './render.js';
 import { UI } from './ui.js';
 import { Sound } from './audio.js';
-import { ALLIES, STRUCTS, SUPPORT, ORDERS, GEAR, HALF_W, HALF_L } from './data.js';
+import { ALLIES, STRUCTS, SUPPORT, ORDERS, ORDER_KEYS, GEAR, HALF_W, HALF_L } from './data.js';
 
 const $ = (id) => document.getElementById(id);
 const STEP = 1 / 30;
@@ -97,7 +97,8 @@ class Game {
     }
     const u = v.pickUnit(px, py, s, (q) => q.side === 'us');
     if (u) { this.selectId(u.id, shift); return; }
-    this.moveSel(g);
+    // left-click on open ground drops the selection (Shift keeps it, so a missed shift-click doesn't lose the group)
+    if (!shift && this.sel.size) { this.sel.clear(); this.ui.refresh(s, this.sel); }
   }
   moveSel(g) {
     if (!g || !this.sel.size) return;
@@ -151,6 +152,7 @@ class Game {
       else if (k === 'f') this.toggleSpeed();
       else if (k === 'm') this.toggleSound();
       else if (k === 'h') this.toggleHelp();
+      else if (ORDER_KEYS[k] && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!this.demo && !this.helpOpen) this.menuPick('orders', ORDER_KEYS[k]); }
       else if (k >= '1' && k <= '5') this.ui.setTab(['units', 'build', 'support', 'orders', 'gear'][+k - 1]);
       else if (k === 'tab') {
         e.preventDefault();

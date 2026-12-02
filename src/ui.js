@@ -14,7 +14,7 @@ const ABBR = { frenchie: 'FR', rifleman: 'RFL', officer: 'OFF', medic: 'MED', en
 
 export class UI {
   constructor(game) {
-    this.game = game; this.tab = 'units'; this.hover = null; this.floats = []; this.hintT = 0; this.descKey = null;
+    this.game = game; this.tab = 'units'; this.hover = null; this.cardU = null; this.floats = []; this.hintT = 0; this.descKey = null;
     const tabs = $('tabs');
     TABS.forEach((t, i) => {
       const b = document.createElement('button'); b.innerHTML = `${t.name}<small>${i + 1}</small>`; b.dataset.tab = t.id;
@@ -33,7 +33,7 @@ export class UI {
     let pips = ''; for (let i = 0; i < BREACH_LIMIT; i++) pips += '<i></i>'; $('s-line').innerHTML = pips;
     this.setTab('units');
   }
-  reset() { $('log').innerHTML = ''; $('floats').innerHTML = ''; this.floats = []; this.hover = null; $('card').classList.add('hidden'); this.setTab('units'); }
+  reset() { $('log').innerHTML = ''; $('floats').innerHTML = ''; this.floats = []; this.hover = null; this.cardU = null; $('card').classList.add('hidden'); this.setTab('units'); }
 
   setTab(id) {
     this.tab = id; this.descKey = null;
@@ -41,7 +41,7 @@ export class UI {
     const t = TABS.find((q) => q.id === id);
     $('items').innerHTML = t.list.map((k) => {
       const d = t.data[k];
-      return `<div class="it" data-k="${k}"><span class="n">${d.name}</span><span class="c">${d.cost ? d.cost + '<small> TP</small>' : '<small>FREE</small>'}</span></div>`;
+      return `<div class="it" data-k="${k}"><span class="n">${d.name}</span>${d.key ? `<kbd>${d.key.toUpperCase()}</kbd>` : ''}<span class="c">${d.cost ? d.cost + '<small> TP</small>' : '<small>FREE</small>'}</span></div>`;
     }).join('');
     $('desc').innerHTML = id === 'gear' ? 'Select a soldier, then pick his kit.' : 'Hover an item for details.';
     this.refreshMenu();
@@ -103,38 +103,60 @@ export class UI {
       const nm = u.type === 'veh' ? u.def.name : `${rankName(u)} ${u.name}`;
       return `<div class="r${cls}" data-id="${u.id}"><span class="k">${ABBR[u.kind] || '?'}</span><span class="nm">${nm}<span class="st">${st}</span></span><span class="hp"><i style="width:${f * 100}%;background:${col}"></i></span></div>`;
     }).join('');
-    // card
-    const card = $('card'); const list = us.filter((u) => sel.has(u.id));
-    if (!list.length) card.classList.add('hidden');
-    else {
-      card.classList.remove('hidden');
-      if (list.length > 1) {
-        const k = list.reduce((a, u) => a + u.kills, 0);
-        card.innerHTML = `<h4>${list.length} SELECTED</h4><div class="sub">${k} kills between them</div><div class="tags">Click the field to move them.</div>`;
-      } else {
-        const u = list[0]; const bar = (v, max, col) => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, v / max * 100))}%;background:${col}"></i></div>`;
-        const tags = [];
-        if (u.routing) tags.push('ROUTING'); if (u.pinned) tags.push('PINNED'); if (u.burning > 0) tags.push('ON FIRE');
-        if (u.inBunker) tags.push('In bunker'); else if (u.inTrench) tags.push('In trench'); if (u.underNet) tags.push('Under net');
-        if (u.working) tags.push('Building'); if (sim.calls.some((c) => c.by === u)) tags.push('On the radio'); if (u.officerNear) tags.push('Officer near');
-        if (u.grenades) tags.push(`${u.grenades}× frag`); if (u.ranger) tags.push('Ranger');
-        if (u.type === 'veh') {
-          card.innerHTML = `<h4>${u.def.name.toUpperCase()}</h4><div class="sub">${u.weapons.map((w) => w.w.name).join(' + ')}</div>
-            <div class="row"><label>HULL</label>${bar(u.hp, u.maxHp, 'var(--good)')}<b>${Math.ceil(u.hp)}</b></div>
-            <div class="row"><label>CREW</label>${bar(u.skill, 100, '#c9c5a6')}<b>${u.skill}</b></div>
-            <div class="row"><label>KILLS</label><span>${u.kills}</span></div>`;
-        } else {
-          const next = u.rank < RANKS.length - 1 ? RANKS[u.rank + 1].xp : 100;
-          card.innerHTML = `<h4>${rankName(u)}. ${u.name}</h4><div class="sub">${u.def.name} · ${u.w ? u.w.name : 'unarmed'}</div>
-            <div class="row"><label>HEALTH</label>${bar(u.hp, u.maxHp, u.hp / u.maxHp > 0.6 ? 'var(--good)' : u.hp / u.maxHp > 0.3 ? 'var(--warn)' : 'var(--bad)')}<b>${Math.ceil(u.hp)}</b></div>
-            <div class="row"><label>RIFLE</label>${bar(u.skill, 100, '#c9c5a6')}<b>${Math.round(u.skill)}</b></div>
-            <div class="row"><label>MORALE</label>${bar(u.morale, 100, '#6aa9d8')}<b>${Math.max(0, Math.round(u.morale))}</b></div>
-            <div class="row"><label>EXP</label>${bar(u.xp, next, 'var(--amber)')}<b>${Math.floor(u.xp)}/${next}</b></div>
-            <div class="row"><label>KILLS</label><span>${u.kills}</span></div>
-            <div class="tags">${tags.join(' · ')}</div>`;
-        }
-      }
+    if (this.cardU && this.cardU.alive) this.drawCard();
+  }
+
+  // The stat card floats over one of your units: the one under the cursor, else the one you have selected.
+  cardTarget() {
+    const g = this.game, h = this.hover;
+    if (!g.sim || g.demo) return null;
+    if (h && h.alive && h.side === 'us') return h;
+    if (g.sel.size !== 1) return null;
+    const [id] = g.sel;
+    return g.sim.units.find((u) => u.id === id && u.alive && u.side === 'us') || null;
+  }
+  drawCard() {
+    const u = this.cardU, sim = this.game.sim, card = $('card');
+    const bar = (v, max, col) => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, v / max * 100))}%;background:${col}"></i></div>`;
+    const tags = [];
+    if (u.routing) tags.push('ROUTING'); if (u.pinned) tags.push('PINNED'); if (u.burning > 0) tags.push('ON FIRE');
+    if (u.inBunker) tags.push('In bunker'); else if (u.inTrench) tags.push('In trench'); if (u.underNet) tags.push('Under net');
+    if (u.working) tags.push('Building'); if (sim.calls.some((c) => c.by === u)) tags.push('On the radio'); if (u.officerNear) tags.push('Officer near');
+    if (u.grenades) tags.push(`${u.grenades}× frag`); if (u.ranger) tags.push('Ranger');
+    const tagRow = tags.length ? `<div class="tags">${tags.join(' · ')}</div>` : '';
+    if (u.type === 'veh') {
+      card.innerHTML = `<h4>${u.def.name.toUpperCase()}</h4><div class="sub">${u.weapons.map((w) => w.w.name).join(' + ')}</div>
+        <div class="row"><label>HULL</label>${bar(u.hp, u.maxHp, 'var(--good)')}<b>${Math.ceil(u.hp)}</b></div>
+        <div class="row"><label>CREW</label>${bar(u.skill, 100, '#c9c5a6')}<b>${u.skill}</b></div>
+        <div class="row"><label>KILLS</label><span>${u.kills}</span></div>${tagRow}`;
+    } else {
+      const next = u.rank < RANKS.length - 1 ? RANKS[u.rank + 1].xp : 100;
+      card.innerHTML = `<h4>${rankName(u)}. ${u.name}</h4><div class="sub">${u.def.name} · ${u.w ? u.w.name : 'unarmed'}</div>
+        <div class="row"><label>HEALTH</label>${bar(u.hp, u.maxHp, u.hp / u.maxHp > 0.6 ? 'var(--good)' : u.hp / u.maxHp > 0.3 ? 'var(--warn)' : 'var(--bad)')}<b>${Math.ceil(u.hp)}</b></div>
+        <div class="row"><label>RIFLE</label>${bar(u.skill, 100, '#c9c5a6')}<b>${Math.round(u.skill)}</b></div>
+        <div class="row"><label>MORALE</label>${bar(u.morale, 100, '#6aa9d8')}<b>${Math.max(0, Math.round(u.morale))}</b></div>
+        <div class="row"><label>EXP</label>${bar(u.xp, next, 'var(--amber)')}<b>${Math.floor(u.xp)}/${next}</b></div>
+        <div class="row"><label>KILLS</label><span>${u.kills}</span></div>${tagRow}`;
     }
+    card.classList.toggle('sel', this.game.sel.has(u.id));
+    this.cardW = card.offsetWidth; this.cardH = card.offsetHeight;
+  }
+  placeCard(view) {
+    const card = $('card'), u = this.cardTarget();
+    if (u !== this.cardU) { this.cardU = u; card.classList.toggle('hidden', !u); if (u) this.drawCard(); }
+    if (!u) return;
+    const w = this.cardW, h = this.cardH, GAP = 11, EDGE = 6, TOP = 52; // TOP clears the status bar
+    const head = view.project(u.x, u.air + (u.type === 'veh' ? 5.5 : 4.5), u.z);
+    if (head.behind) { card.style.visibility = 'hidden'; return; }
+    let y = head.y - h - GAP, below = false;
+    if (y < TOP) { below = true; y = Math.min(view.project(u.x, u.air - 0.4, u.z).y + GAP, view.h - h - EDGE); } // no room overhead: hang it under his feet
+    const x = Math.max(EDGE, Math.min(view.w - w - EDGE, head.x - w / 2));
+    card.style.visibility = ''; card.classList.toggle('below', below);
+    card.style.left = Math.round(x) + 'px'; card.style.top = Math.round(y) + 'px';
+    card.style.setProperty('--ax', Math.round(Math.max(12, Math.min(w - 12, head.x - x))) + 'px');
+    // it ignores the mouse, so let the field show through whenever the cursor is on top of it
+    const m = this.game.mouse;
+    card.classList.toggle('ghost', m.in && m.x >= x && m.x <= x + w && m.y >= y && m.y <= y + h);
   }
 
   log(text, cls) {
@@ -163,8 +185,9 @@ export class UI {
       if (f.t > 1.8) { f.el.remove(); this.floats.splice(i, 1); }
     }
     if (this.hintT > 0) { this.hintT -= dt; if (this.hintT <= 0) this.game.restoreHint(); }
+    this.placeCard(view);
     const tip = $('tip'); const h = this.hover;
-    if (h && h.alive) {
+    if (h && h.alive && h !== this.cardU) { // your own men get the full card instead
       const p = view.project(h.x, h.air + (h.type === 'veh' ? 5 : 4.3), h.z);
       tip.classList.remove('hidden'); tip.classList.toggle('de', h.side === 'de');
       tip.style.left = Math.round(p.x + 12) + 'px'; tip.style.top = Math.round(p.y - 10) + 'px';

@@ -43,6 +43,7 @@ button:hover{background:#3a3f25;border-color:#6d7446}
 .it.act{background:#4a4520;border-color:var(--amber)}
 .it .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it .c{font:14px var(--head);color:var(--amber);min-width:30px;text-align:right}
+.it kbd{font:9px var(--mono);border:1px solid var(--line);padding:0 4px;color:var(--dim)}
 .it .c small{font:9px var(--mono);color:var(--dim)}
 .it.no{opacity:.45}.it.no .c{color:var(--dim)}
 #req{padding:6px 8px;border-top:1px solid #33371f;color:var(--warn);font-size:11px}
@@ -61,13 +62,18 @@ button:hover{background:#3a3f25;border-color:#6d7446}
 .r.pin .k{background:var(--warn)}.r.rout .k,.r.burn .k{background:var(--bad)}.r.rout .nm{color:var(--bad)}
 .r .st{color:var(--warn);font-size:10px}
 
-#card{position:absolute;right:10px;bottom:10px;width:216px;background:var(--bg);border:1px solid var(--line);padding:8px 9px}
+#card{position:absolute;left:0;top:0;width:204px;background:rgba(16,18,11,.94);border:1px solid var(--line);padding:7px 9px 8px;box-shadow:0 6px 18px rgba(0,0,0,.55);pointer-events:none!important;transition:opacity .12s}
+#card.sel{border-color:var(--good)}
+#card.ghost{opacity:.2}
+#card::after{content:"";position:absolute;left:var(--ax,50%);bottom:-6px;width:10px;height:10px;margin-left:-5px;background:#10120b;border:solid var(--line);border-width:0 1px 1px 0;transform:rotate(45deg)}
+#card.below::after{bottom:auto;top:-6px;border-width:1px 0 0 1px}
+#card.sel::after{border-color:var(--good)}
 #card h4{margin:0 0 1px;font:16px var(--head);letter-spacing:.05em;font-weight:400}
 #card .sub{color:var(--dim);margin-bottom:6px}
 #card .row{display:flex;align-items:center;gap:6px;margin:3px 0}#card .row label{width:50px;color:var(--dim);font-size:10px;letter-spacing:.08em}
 #card .bar{flex:1;height:8px;background:#2a2d1b;border:1px solid #3c4127}#card .bar i{display:block;height:100%}
 #card .row b{width:42px;text-align:right;font-weight:400}
-#card .tags{margin-top:6px;color:var(--amber);min-height:16px}
+#card .tags{margin-top:5px;color:var(--amber)}
 
 #log{position:absolute;left:10px;bottom:10px;width:440px;max-width:calc(100% - 480px);display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none!important}
 #log div{padding:2px 7px;margin-top:2px;background:rgba(16,18,11,.72);border-left:3px solid #666;animation:fade 14s forwards;text-shadow:0 1px 0 #000}
@@ -154,11 +160,11 @@ button:hover{background:#3a3f25;border-color:#6d7446}
         <h2>CONTROLS</h2>
         <ul>
           <li><kbd>Click</kbd> a soldier to select, <kbd>drag</kbd> for a box, <kbd>Shift</kbd> adds</li>
-          <li><kbd>Click</kbd> or <kbd>Right-click</kbd> the ground to move them</li>
+          <li><kbd>Right-click</kbd> the ground to move them, <kbd>Click</kbd> the ground to deselect</li>
           <li>Pick from the left menu, then click the field to place. <kbd>Shift</kbd> keeps placing</li>
           <li><kbd>W A S D</kbd> pan · <kbd>Wheel</kbd> zoom · <kbd>Q E</kbd> or right-drag rotate</li>
           <li><kbd>Space</kbd> pause · <kbd>F</kbd> speed · <kbd>Tab</kbd> next man · <kbd>Esc</kbd> cancel</li>
-          <li><kbd>1</kbd>–<kbd>5</kbd> switch menu tabs · <kbd>M</kbd> mute</li>
+          <li><kbd>1</kbd>–<kbd>5</kbd> switch menu tabs · <kbd>R</kbd> taunt · <kbd>M</kbd> mute</li>
         </ul>
       </div>
     </div>

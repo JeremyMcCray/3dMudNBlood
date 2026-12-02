@@ -1,0 +1,19 @@
+{
+  "name": "mud-and-blood-3d",
+  "version": "1.0.0",
+  "description": "Unofficial 3D tribute to Mud and Blood 2",
+  "scripts": {
+    "build": "node build.mjs",
+    "soak": "node test/bot.mjs full 8",
+    "fuzz": "node test/fuzz.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}

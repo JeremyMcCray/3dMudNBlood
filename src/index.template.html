@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mud &amp; Blood 3D</title>
+<style>
+:root{--bg:rgba(20,22,14,.9);--bg2:rgba(34,37,24,.92);--line:#474c2e;--ink:#dcd9c3;--dim:#8f8f76;--amber:#ffd76a;--good:#9fe870;--bad:#ea5a43;--warn:#f0a23a;
+  --head:Impact,Haettenschweiler,"Arial Narrow Bold","Franklin Gothic Bold",sans-serif;--mono:Consolas,"Lucida Console","Courier New",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1c12;color:var(--ink);font:12px/1.35 var(--mono);user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+.hidden{display:none!important}
+#top{position:absolute;top:0;left:0;right:0;height:46px;background:linear-gradient(#161810,#1d2014);border-bottom:2px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 10px}
+.brand{font:20px var(--head);letter-spacing:.08em;color:#c9c5a6;margin-right:10px;white-space:nowrap}.brand b{color:var(--bad);font-weight:400}
+.stat{display:flex;flex-direction:column;justify-content:center;padding:2px 12px;border-left:1px solid #33371f;min-width:62px;height:100%}
+.stat label{font-size:9px;letter-spacing:.14em;color:var(--dim)}
+.stat span{font:20px/1 var(--head);letter-spacing:.04em}
+.stat.tp span{color:var(--amber)}.stat.tp{background:rgba(255,215,106,.07)}
+#s-line{display:flex;gap:3px;height:20px;align-items:center}
+#s-line i{width:9px;height:14px;background:#3a3f25;border:1px solid #565c35}
+#s-line i.x{background:var(--bad);border-color:#ff8a70}
+.stat.wide{flex:0 0 190px}
+#s-next{height:14px;margin-top:3px;background:#2a2d1b;border:1px solid #565c35;position:relative}
+#s-next i{position:absolute;left:0;top:0;bottom:0;background:var(--warn)}
+#s-next em{position:absolute;inset:0;font:normal 10px/12px var(--mono);text-align:center;color:#eee;text-shadow:0 1px 0 #000}
+.btns{margin-left:auto;display:flex;gap:5px}
+button{font:12px var(--mono);color:var(--ink);background:#2c301c;border:1px solid var(--line);padding:5px 9px;cursor:pointer}
+button:hover{background:#3a3f25;border-color:#6d7446}
+.btns button{min-width:34px;height:30px}.btns button.on{background:var(--warn);color:#1a1c12;border-color:var(--amber)}
+
+#menu{position:absolute;top:56px;left:10px;width:244px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;border:0;border-right:1px solid #33371f;padding:7px 0 6px;font:12px var(--head);letter-spacing:.02em;color:var(--dim);background:#1b1d12}
+#tabs button:last-child{border-right:0}
+#tabs button.on{color:#16180f;background:var(--amber)}
+#tabs button small{display:block;font:9px var(--mono);opacity:.7;letter-spacing:0}
+#items{padding:5px}
+.it{display:flex;align-items:center;gap:6px;padding:4px 7px;margin:2px 0;background:var(--bg2);border:1px solid #33371f;cursor:pointer}
+.it:hover{border-color:var(--amber)}
+.it.act{background:#4a4520;border-color:var(--amber)}
+.it .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .c{font:14px var(--head);color:var(--amber);min-width:30px;text-align:right}
+.it .c small{font:9px var(--mono);color:var(--dim)}
+.it.no{opacity:.45}.it.no .c{color:var(--dim)}
+#req{padding:6px 8px;border-top:1px solid #33371f;color:var(--warn);font-size:11px}
+#desc{min-height:66px;padding:7px 8px;border-top:1px solid var(--line);color:#b9b69c;font-size:11px}
+#desc b{color:var(--ink);font:13px var(--head);letter-spacing:.05em;font-weight:400}#desc .why{color:var(--bad)}
+
+#roster{position:absolute;top:56px;right:10px;width:216px;max-height:calc(100% - 250px);background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column}
+#roster h3{margin:0;padding:6px 8px;font:13px var(--head);letter-spacing:.1em;color:var(--dim);border-bottom:1px solid var(--line);font-weight:400}
+#roster h3 span{float:right;color:var(--ink)}
+#r-list{overflow-y:auto;padding:4px}
+.r{display:grid;grid-template-columns:30px 1fr;gap:0 6px;padding:3px 5px;margin:1px 0;border:1px solid transparent;cursor:pointer}
+.r:hover{background:var(--bg2)}.r.sel{border-color:var(--good);background:rgba(159,232,112,.1)}
+.r .k{font:11px var(--head);letter-spacing:.05em;color:#16180f;background:#9a9a78;text-align:center;align-self:center;padding:2px 0}
+.r .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r .hp{grid-column:2;height:4px;background:#2a2d1b;margin-top:1px}.r .hp i{display:block;height:100%;background:var(--good)}
+.r.pin .k{background:var(--warn)}.r.rout .k,.r.burn .k{background:var(--bad)}.r.rout .nm{color:var(--bad)}
+.r .st{color:var(--warn);font-size:10px}
+
+#card{position:absolute;right:10px;bottom:10px;width:216px;background:var(--bg);border:1px solid var(--line);padding:8px 9px}
+#card h4{margin:0 0 1px;font:16px var(--head);letter-spacing:.05em;font-weight:400}
+#card .sub{color:var(--dim);margin-bottom:6px}
+#card .row{display:flex;align-items:center;gap:6px;margin:3px 0}#card .row label{width:50px;color:var(--dim);font-size:10px;letter-spacing:.08em}
+#card .bar{flex:1;height:8px;background:#2a2d1b;border:1px solid #3c4127}#card .bar i{display:block;height:100%}
+#card .row b{width:42px;text-align:right;font-weight:400}
+#card .tags{margin-top:6px;color:var(--amber);min-height:16px}
+
+#log{position:absolute;left:10px;bottom:10px;width:440px;max-width:calc(100% - 480px);display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none!important}
+#log div{padding:2px 7px;margin-top:2px;background:rgba(16,18,11,.72);border-left:3px solid #666;animation:fade 14s forwards;text-shadow:0 1px 0 #000}
+#log .bad{border-color:var(--bad);color:#ffb3a3}#log .good{border-color:var(--good);color:#cdf5b3}#log .warn,#log .blitz{border-color:var(--warn);color:#ffd9a0}
+#log .radio{border-color:#6aa9d8;color:#bcdcf2}#log .promo{border-color:var(--amber);color:var(--amber)}#log .order{border-color:#c9c5a6}#log .us{border-color:#7f8a4e}
+@keyframes fade{0%,70%{opacity:1}100%{opacity:.25}}
+#hint{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:rgba(74,69,32,.95);border:1px solid var(--amber);padding:6px 14px;color:#fff3c7;white-space:nowrap}
+#hint.err{background:rgba(110,30,20,.95);border-color:var(--bad)}
+#banner{position:absolute;top:22%;left:0;right:0;text-align:center;font:64px var(--head);letter-spacing:.12em;color:#f3efd6;text-shadow:0 3px 0 #000,0 0 30px rgba(0,0,0,.8);opacity:0;pointer-events:none!important}
+#banner small{display:block;font:18px var(--head);letter-spacing:.3em;color:var(--dim)}
+#banner.show{animation:ban 2.6s forwards}#banner.blitz{color:var(--bad)}#banner.blitz.show{animation:ban 4s forwards}
+@keyframes ban{0%{opacity:0;transform:scale(1.25)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+#floats{position:absolute;inset:0;pointer-events:none!important;overflow:hidden}
+#floats span{position:absolute;font:15px var(--head);letter-spacing:.06em;text-shadow:0 1px 0 #000,0 0 6px #000;transform:translate(-50%,-50%);white-space:nowrap}
+#tip{position:absolute;padding:3px 8px;background:rgba(12,13,8,.92);border:1px solid var(--line);pointer-events:none!important;white-space:nowrap}
+#tip.de{border-color:#8a4a40}
+#selbox{position:absolute;border:1px solid var(--good);background:rgba(159,232,112,.12);pointer-events:none!important}
+#paused{position:absolute;top:38%;left:0;right:0;text-align:center;font:44px var(--head);letter-spacing:.3em;color:var(--amber);text-shadow:0 3px 0 #000;pointer-events:none!important}
+
+.overlay{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(18,20,12,.86),rgba(8,9,5,.96));display:flex;align-items:center;justify-content:center;z-index:20}
+.sheet{width:min(760px,94vw);max-height:94vh;overflow:auto;background:#1d2014;border:2px solid var(--line);padding:26px 34px 24px;box-shadow:0 20px 80px #000}
+.sheet h1{margin:0;font:64px/1 var(--head);letter-spacing:.06em;color:#e9e5c8;font-weight:400}.sheet h1 b{color:var(--bad);font-weight:400}
+.sheet .tag{color:var(--dim);letter-spacing:.2em;margin:4px 0 16px;font-size:11px}
+.sheet h2{font:17px var(--head);letter-spacing:.14em;color:var(--amber);margin:16px 0 6px;font-weight:400}
+.sheet p,.sheet li{font-size:13px;line-height:1.5;color:#cfccb5}.sheet ul{margin:0;padding-left:18px}
+.sheet kbd{font:11px var(--mono);background:#2c301c;border:1px solid var(--line);padding:1px 5px;color:var(--ink)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px}
+.go{margin-top:20px;font:26px var(--head);letter-spacing:.14em;padding:10px 34px;background:var(--bad);border:0;color:#fff;cursor:pointer}
+.go:hover{background:#ff6a50}
+.note{margin-top:14px;font-size:11px;color:var(--dim)}
+#o-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+#o-stats div{background:#262a18;border:1px solid #33371f;padding:8px 10px}#o-stats label{display:block;font-size:9px;letter-spacing:.14em;color:var(--dim)}#o-stats span{font:24px var(--head)}
+@media (max-width:1100px){.brand{display:none}#log{width:340px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="hidden">
+  <div id="top">
+    <div class="brand">MUD &amp; BLOOD <b>3D</b></div>
+    <div class="stat"><label>WAVE</label><span id="s-wave">0</span></div>
+    <div class="stat tp" title="Tactical Points: +2 per wave for the first five waves, then +1"><label>TACTICAL PTS</label><span id="s-tp">0</span></div>
+    <div class="stat" title="Ten Germans past your line ends the battle"><label>LINE BREACHED</label><div id="s-line"></div></div>
+    <div class="stat"><label>KILLS</label><span id="s-kills">0</span></div>
+    <div class="stat"><label>LOSSES</label><span id="s-loss">0</span></div>
+    <div class="stat wide"><label>NEXT WAVE</label><div id="s-next"><i></i><em></em></div></div>
+    <div class="btns">
+      <button id="b-pause" title="Pause (Space)">❚❚</button>
+      <button id="b-speed" title="Game speed (F)">1×</button>
+      <button id="b-sound" title="Sound (M)">♪</button>
+      <button id="b-help" title="How to play (H)">?</button>
+    </div>
+  </div>
+  <div id="menu"><div id="tabs"></div><div id="items"></div><div id="req" class="hidden"></div><div id="desc"></div></div>
+  <div id="roster"><h3>SQUAD <span id="r-count"></span></h3><div id="r-list"></div></div>
+  <div id="card" class="hidden"></div>
+  <div id="log"></div>
+  <div id="hint" class="hidden"></div>
+  <div id="banner"></div>
+  <div id="paused" class="hidden">PAUSED</div>
+  <div id="floats"></div>
+  <div id="tip" class="hidden"></div>
+  <div id="selbox" class="hidden"></div>
+</div>
+
+<div id="start" class="overlay">
+  <div class="sheet">
+    <h1>MUD &amp; BLOOD <b>3D</b></h1>
+    <div class="tag">AN UNOFFICIAL 3D TRIBUTE TO URBZ'S MUD AND BLOOD 2</div>
+    <p>France, 1944. You hold a muddy field with four riflemen. The Germans come out of the far treeline in endless waves. You cannot win. See how long your line holds.</p>
+    <div class="cols">
+      <div>
+        <h2>THE BATTLE</h2>
+        <ul>
+          <li>Each wave pays <b>Tactical Points</b>: 2 for the first five, then 1. Spend them on men, defenses, radio support and gear.</li>
+          <li>Your men pick their own targets. You only decide <b>where they stand</b>.</li>
+          <li>Kills earn experience. Promotions make a recruit a marksman.</li>
+          <li>Fire pins men down. Broken morale makes them run.</li>
+          <li><b>Engineers</b> build. <b>Signalers</b> call artillery and aircraft. <b>Officers</b> give orders.</li>
+          <li>Ten Germans past your line, or no men left, and it is over.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>CONTROLS</h2>
+        <ul>
+          <li><kbd>Click</kbd> a soldier to select, <kbd>drag</kbd> for a box, <kbd>Shift</kbd> adds</li>
+          <li><kbd>Click</kbd> or <kbd>Right-click</kbd> the ground to move them</li>
+          <li>Pick from the left menu, then click the field to place. <kbd>Shift</kbd> keeps placing</li>
+          <li><kbd>W A S D</kbd> pan · <kbd>Wheel</kbd> zoom · <kbd>Q E</kbd> or right-drag rotate</li>
+          <li><kbd>Space</kbd> pause · <kbd>F</kbd> speed · <kbd>Tab</kbd> next man · <kbd>Esc</kbd> cancel</li>
+          <li><kbd>1</kbd>–<kbd>5</kbd> switch menu tabs · <kbd>M</kbd> mute</li>
+        </ul>
+      </div>
+    </div>
+    <button class="go" id="b-start">TAKE COMMAND</button>
+    <div class="note" id="best-note"></div>
+  </div>
+</div>
+
+<div id="over" class="overlay hidden">
+  <div class="sheet">
+    <h1 id="o-title">THE LINE <b>IS LOST</b></h1>
+    <div class="tag" id="o-reason"></div>
+    <div id="o-stats"></div>
+    <p id="o-best"></p>
+    <button class="go" id="b-again">FIGHT AGAIN</button>
+  </div>
+</div>
+<script>/*__JS__*/</script>
+</body>
+</html>
